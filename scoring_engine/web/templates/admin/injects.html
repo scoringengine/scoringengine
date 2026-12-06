@@ -31,6 +31,14 @@
   </div>
 </div>
 
+<!-- Export the whole inject board (white team only) -->
+<div class="d-flex justify-content-end align-items-center mb-3">
+  <span class="text-muted me-2">Export board:</span>
+  <a class="btn btn-outline-secondary btn-sm me-1" href="/api/admin/injects/export?format=json"><i class="bi bi-box-arrow-up"></i> JSON</a>
+  <a class="btn btn-outline-secondary btn-sm me-1" href="/api/admin/injects/export?format=csv"><i class="bi bi-box-arrow-up"></i> CSV</a>
+  <a class="btn btn-outline-secondary btn-sm" href="/api/admin/injects/export?format=md"><i class="bi bi-box-arrow-up"></i> MD</a>
+</div>
+
 <h3 class="section-header">Grading Queue</h3>
 <div class="chart-card" style="padding:0; overflow:hidden;">
   <div class="d-flex justify-content-between align-items-center p-2">

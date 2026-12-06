@@ -76,6 +76,7 @@ from . import (
     admin,
     agent,
     announcements,
+    export_injects,
     flags,
     injects,
     notifications,
