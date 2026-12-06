@@ -21,11 +21,11 @@ _EXT = {"json": "json", "md": "md", "csv": "csv"}
 def admin_export_injects():
     """Serialize and return the entire inject board as a downloadable file."""
     if not current_user.is_white_team:
-        return {"status": "Unauthorized"}, 403
+        return jsonify({"status": "Unauthorized"}), 403
 
     fmt = normalize_format(request.args.get("format", "json"))
     if fmt is None:
-        return jsonify({"status": "Invalid format", "message": "format must be one of json, md, csv (or markdown)"}), 400
+        return jsonify({"status": "Invalid format"}), 400
 
     board = build_board()
     if fmt == "json":

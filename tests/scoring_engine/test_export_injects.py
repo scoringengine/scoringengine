@@ -153,3 +153,37 @@ def test_board_to_markdown(board):
     assert "Graded" in text
     assert "30" in text
     assert team_a.name in text
+
+
+def test_comment_author_without_team(db_session):
+    """A comment whose author has no team must not crash the export; its ``team``
+    serializes as None. User.team_id is nullable, so this is reachable."""
+    from scoring_engine.models.user import User
+
+    base = datetime(2026, 3, 15, 12, 0, 0, tzinfo=timezone.utc)
+    template = Template(
+        title="Orphan Author",
+        scenario="s",
+        deliverable="d",
+        start_time=_naive(base),
+        end_time=_naive(base.replace(hour=20)),
+        category="Technical",
+        enabled=True,
+    )
+    db.session.add(template)
+    db.session.flush()
+
+    team = make_team(name="Blue", color="Blue")
+    teamless = User(username="teamless", password="x", team=None)
+    db.session.add(teamless)
+    inject = Inject(team=team, template=template)
+    inject.status = "Submitted"
+    db.session.add(inject)
+    db.session.flush()
+    db.session.add(InjectComment("authored by a teamless user", teamless, inject))
+    db.session.commit()
+
+    board = build_board()
+    comment = board["templates"][0]["injects"][0]["comments"][0]
+    assert comment["author"] == "teamless"
+    assert comment["team"] is None

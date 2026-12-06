@@ -13,12 +13,11 @@ import io
 import json
 from datetime import datetime, timezone
 
-from sqlalchemy.orm import joinedload
+from sqlalchemy.orm import selectinload
 
 from scoring_engine.datetime_utils import ensure_utc_aware
 from scoring_engine.db import db
-from scoring_engine.models.inject import Inject, InjectComment, InjectFile, InjectRubricScore, RubricItem, Template
-from scoring_engine.models.team import Team
+from scoring_engine.models.inject import Inject, InjectComment, InjectRubricScore, Template
 from scoring_engine.models.user import User
 
 # Supported serialized formats (the endpoint and CLI both normalize to these).
@@ -71,13 +70,22 @@ def build_board():
     template (with its rubric and its per-team injects). Orphaned injects
     (no team or no template) are skipped, mirroring the ungraded endpoint.
     """
+    # selectinload (not joinedload) for the collections: joining injects x
+    # rubric_scores x comments x files in one query is a cartesian product that
+    # explodes the row count and memory on a real end-of-event board. selectinload
+    # issues one lean follow-up query per relationship instead. joinedload is kept
+    # only for the to-one sides (team, rubric_item, comment author + their team).
     templates = (
         db.session.query(Template)
         .options(
-            joinedload(Template.injects).joinedload(Inject.team),
-            joinedload(Template.injects).joinedload(Inject.rubric_scores).joinedload(InjectRubricScore.rubric_item),
-            joinedload(Template.injects).joinedload(Inject.comments).joinedload(InjectComment.user).joinedload(User.team),
-            joinedload(Template.injects).joinedload(Inject.files),
+            selectinload(Template.rubric_items),
+            selectinload(Template.injects).joinedload(Inject.team),
+            selectinload(Template.injects).selectinload(Inject.rubric_scores).joinedload(InjectRubricScore.rubric_item),
+            selectinload(Template.injects)
+            .selectinload(Inject.comments)
+            .joinedload(InjectComment.user)
+            .joinedload(User.team),
+            selectinload(Template.injects).selectinload(Inject.files),
         )
         .all()
     )
@@ -117,7 +125,7 @@ def build_board():
             comments = [
                 {
                     "author": c.user.username,
-                    "team": c.user.team.name,
+                    "team": c.user.team.name if c.user.team else None,
                     "at": _iso(c.created),
                     "text": c.content,
                 }
